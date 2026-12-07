@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Nashik Weather Intelligence — a real-time weather intelligence and decision-support dashboard for Nashik, Maharashtra, India." />
+  <meta name="author" content="Nashik Weather Intelligence" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>Nashik Weather Intelligence | Real-Time Decision Support Dashboard</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+  <!-- Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <!-- App Styles -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <!-- ============================================================
+       SPLASH / LOADING SCREEN
+  ============================================================ -->
+  <div class="splash" id="splashScreen">
+    <div class="splash__inner">
+      <div class="splash__logo">
+        <i class="fa-solid fa-cloud-sun-rain"></i>
+      </div>
+      <h1 class="splash__title">Nashik Weather Intelligence</h1>
+      <p class="splash__subtitle">Initialising atmospheric data streams…</p>
+      <div class="splash__bar">
+        <span class="splash__bar-fill" id="splashProgress"></span>
+      </div>
+      <p class="splash__status" id="splashStatus">Connecting to observation network</p>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       APP SHELL
+  ============================================================ -->
+  <div class="app" id="appShell">
+
+    <!-- ==========================================================
+         TOP APP BAR
+    ========================================================== -->
+    <header class="appbar" id="appBar">
+      <div class="appbar__left">
+        <button class="icon-btn appbar__menu" id="sidebarToggle" type="button" aria-label="Toggle navigation panel" aria-expanded="false">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <a class="brand" href="#top" aria-label="Nashik Weather Intelligence home">
+          <span class="brand__mark">
+            <i class="fa-solid fa-cloud-sun-rain"></i>
+          </span>
+          <span class="brand__text">
+            <span class="brand__name">Nashik Weather Intelligence</span>
+            <span class="brand__tag">Decision Support System · Maharashtra, India</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="appbar__center">
+        <form class="search" id="searchForm" role="search" autocomplete="off">
+          <i class="fa-solid fa-magnifying-glass search__icon"></i>
+          <input
+            class="search__input"
+            id="searchInput"
+            type="search"
+            name="location"
+            placeholder="Search location in Nashik district…"
+            aria-label="Search location"
+          />
+          <button class="search__btn" type="submit" aria-label="Search">
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+          <ul class="search__results" id="searchResults" role="listbox" aria-label="Search suggestions" hidden></ul>
+        </form>
+      </div>
+
+      <div class="appbar__right">
+        <div class="unit-toggle" id="unitToggle" role="group" aria-label="Temperature unit">
+          <button class="unit-toggle__btn is-active" type="button" data-unit="c" aria-pressed="true">°C</button>
+          <button class="unit-toggle__btn" type="button" data-unit="f" aria-pressed="false">°F</button>
+        </div>
+
+        <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle light and dark theme">
+          <i class="fa-solid fa-moon" id="themeIcon"></i>
+        </button>
+
+        <button class="icon-btn" id="refreshBtn" type="button" aria-label="Refresh weather data">
+          <i class="fa-solid fa-rotate" id="refreshIcon"></i>
+        </button>
+
+        <div class="clock" id="liveClock" aria-live="polite">
+          <span class="clock__time" id="clockTime">--:--:--</span>
+          <span class="clock__date" id="clockDate">—</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==========================================================
+         SIDEBAR NAVIGATION
+    ========================================================== -->
+    <aside class="sidebar" id="sidebar" aria-label="Dashboard navigation">
+      <nav class="sidebar__nav">
+        <p class="sidebar__label">Overview</p>
+        <a class="sidebar__link is-active" href="#section-current"><i class="fa-solid fa-temperature-half"></i><span>Current Conditions</span></a>
+        <a class="sidebar__link" href="#section-hourly"><i class="fa-solid fa-clock"></i><span>Hourly Forecast</span></a>
+        <a class="sidebar__link" href="#section-daily"><i class="fa-solid fa-calendar-days"></i><span>7-Day Outlook</span></a>
+
+        <p class="sidebar__label">Intelligence</p>
+        <a class="sidebar__link" href="#section-trends"><i class="fa-solid fa-chart-line"></i><span>Trend Analysis</span></a>
+        <a class="sidebar__link" href="#section-air"><i class="fa-solid fa-wind"></i><span>Air Quality</span></a>
+        <a class="sidebar__link" href="#section-wind"><i class="fa-solid fa-compass"></i><span>Wind & Pressure</span></a>
+        <a class="sidebar__link" href="#section-sun"><i class="fa-solid fa-sun"></i><span>Sun & Moon</span></a>
+
+        <p class="sidebar__label">Decision Support</p>
+        <a class="sidebar__link" href="#section-advisory"><i class="fa-solid fa-seedling"></i><span>Agri Advisory</span></a>
+        <a class="sidebar__link" href="#section-activities"><i class="fa-solid fa-person-running"></i><span>Activity Planner</span></a>
+        <a class="sidebar__link" href="#section-commute"><i class="fa-solid fa-car"></i><span>Commute & Travel</span></a>
+        <a class="sidebar__link" href="#section-alerts"><i class="fa-solid fa-triangle-exclamation"></i><span>Alerts & Warnings</span></a>
+
+        <p class="sidebar__label">Geospatial</p>
+        <a class="sidebar__link" href="#section-map"><i class="fa-solid fa-map-location-dot"></i><span>Weather Map</span></a>
+        <a class="sidebar__link" href="#section-history"><i class="fa-solid fa-database"></i><span>Climate History</span></a>
+      </nav>
+
+      <div class="sidebar__footer">
+        <div class="sidebar__station">
+          <span class="dot dot--live"></span>
+          <div>
+            <p class="sidebar__station-name">Nashik (Ozar) Station</p>
+            <p class="sidebar__station-meta">Lat 19.9975° N · Lon 73.7898° E · 598 m MSL</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==========================================================
+         MAIN CONTENT
+    ========================================================== -->
+    <main class="main" id="top">
+
+      <!-- ALERT BANNER -->
+      <section class="alert-banner" id="alertBanner" aria-live="polite" hidden>
+        <div class="alert-banner__icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <div class="alert-banner__body">
+          <p class="alert-banner__title" id="alertBannerTitle">Weather Advisory</p>
+          <p class="alert-banner__text" id="alertBannerText">No active warnings for Nashik district.</p>
+        </div>
+        <button class="alert-banner__close" id="alertBannerClose" type="button" aria-label="Dismiss alert">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </section>
+
+      <!-- ========================================================
+           HERO / CURRENT CONDITIONS
+      ======================================================== -->
+      <section class="hero panel" id="section-current">
+        <div class="hero__bg" aria-hidden="true">
+          <div class="hero__orb hero__orb--1"></div>
+          <div class="hero__orb hero__orb--2"></div>
+          <div class="hero__grid-lines"></div>
+        </div>
+
+        <div class="hero__content">
+          <div class="hero__head">
+            <div class="hero__location">
+              <i class="fa-solid fa-location-dot"></i>
+              <div>
+                <h2 class="hero__city" id="currentCity">Nashik, Maharashtra</h2>
+                <p class="hero__meta">
+                  <span id="currentStation">Ozar Observatory</span>
+                  <span class="sep">•</span>
+                  <span id="currentCoords">19.9975° N, 73.7898° E</span>
+                </p>
+              </div>
+            </div>
+            <div class="hero__status">
+              <span class="dot dot--live"></span>
+              <span>Live</span>
+              <span class="sep">•</span>
+              <span id="lastUpdated">Updated just now</span>
+            </div>
+          </div>
+
+          <div class="hero__body">
+            <div class="hero__primary">
+              <div class="hero__icon-wrap">
+                <i class="fa-solid fa-cloud-sun hero__icon" id="currentIcon" aria-hidden="true"></i>
+              </div>
+
+              <div class="hero__temp-block">
+                <div class="hero__temp">
+                  <span class="hero__temp-value" id="currentTemp">--</span>
+                  <span class="hero__temp-unit" id="currentUnit">°C</span>
+                </div>
+                <p class="hero__condition" id="currentCondition">Loading condition…</p>
+                <p class="hero__feels">
+                  Feels like <strong id="currentFeelsLike">--°</strong>
+                  <span class="sep">•</span>
+                  <span id="currentSummary">Retrieving atmospheric data</span>
+                </p>
+              </div>
+            </div>
+
+            <div class="hero__stats">
+              <div class="stat-chip">
+                <span class="stat-chip__label"><i class="fa-solid fa-arrow-up"></i> High</span>
+                <span class="stat-chip__value" id="currentHigh">--°</span>
+              </div>
+              <div class="stat-chip">
+                <span class="stat-chip__label"><i class="fa-solid fa-arrow-down"></i> Low</span>
+                <span class="stat-chip__value" id="currentLow">--°</span>
+              </div>
+              <div class="stat-chip">
+                <span class="stat-chip__label"><i class="fa-solid fa-droplet"></i> Humidity</span>
+                <span class="stat-chip__value" id="currentHumidity">--%</span>
+              </div>
+              <div class="stat-chip">
+                <span class="stat-chip__label"><i class="fa-solid fa-wind"></i> Wind</span>
+                <span class="stat-chip__value" id="currentWind">-- km/h</span>
+              </div>
+              <div class="stat-chip">
+                <span class="stat-chip__label"><i class="fa-solid fa-gauge-high"></i> Pressure</span>
+                <span class="stat-chip__value" id="currentPressure">-- hPa</span>
+              </div>
+              <div class="stat-chip">
+                <span class="stat-chip__label"><i class="fa-solid fa-eye"></i> Visibility</span>
+                <span class="stat-chip__value" id="currentVisibility">-- km</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero__footer">
+            <div class="hero__nowcast">
+              <p class="hero__nowcast-label"><i class="fa-solid fa-satellite-dish"></i> Next 60 Minutes</p>
+              <p class="hero__nowcast-text" id="nowcastText">Analysing short-range nowcast…</p>
+            </div>
+            <div class="hero__quick-actions">
+              <button class="btn btn--ghost" type="button" id="shareBtn">
+                <i class="fa-solid fa-share-nodes"></i> Share Report
+              </button>
+              <button class="btn btn--primary" type="button" id="detailsBtn">
+                <i class="fa-solid fa-circle-info"></i> Full Details
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           QUICK METRICS GRID
+      ======================================================== -->
+      <section class="metrics" aria-label="Key weather metrics">
+        <article class="metric-card" data-metric="dewpoint">
+          <div class="metric-card__icon"><i class="fa-solid fa-temperature-low"></i></div>
+          <div class="metric-card__body">
+            <p class="metric-card__label">Dew Point</p>
+            <p class="metric-card__value" id="metricDewPoint">--°</p>
+            <p class="metric-card__hint" id="metricDewPointHint">Comfort indicator</p>
+          </div>
+          <div class="metric-card__bar"><span id="metricDewPointBar" style="width:0%"></span></div>
+        </article>
+
+        <article class="metric-card" data-metric="uv">
+          <div class="metric-card__icon"><i class="fa-solid fa-sun"></i></div>
+          <div class="metric-card__body">
+            <p class="metric-card__label">UV Index</p>
+            <p class="metric-card__value" id="metricUV">--</p>
+            <p class="metric-card__hint" id="metricUVHint">Protection level</p>
+          </div>
+          <div class="metric-card__bar"><span id="metricUVBar" style="width:0%"></span></div>
+        </article>
+
+        <article class="metric-card" data-metric="cloud">
+          <div class="metric-card__icon"><i class="fa-solid fa-cloud"></i></div>
+          <div class="metric-card__body">
+            <p class="metric-card__label">Cloud Cover</p>
+            <p class="metric-card__value" id="metricCloud">--%</p>
+            <p class="metric-card__hint" id="metricCloudHint">Sky obstruction</p>
+          </div>
+          <div class="metric-card__bar"><span id="metricCloudBar" style="width:0%"></span></div>
+        </article>
+
+        <article class="metric-card" data-metric="rain">
+          <div class="metric-card__icon"><i class="fa-solid fa-cloud-rain"></i></div>
+          <div class="metric-card__body">
+            <p class="metric-card__label">Rain Chance</p>
+            <p class="metric-card__value" id="metricRain">--%</p>
+            <p class="metric-card__hint" id="metricRainHint">Next 24 hours</p>
+          </div>
+          <div class="metric-card__bar"><span id="metricRainBar" style="width:0%"></span></div>
+        </article>
+
+        <article class="metric-card" data-metric="gust">
+          <div class="metric-card__icon"><i class="fa-solid fa-tornado"></i></div>
+          <div class="metric-card__body">
+            <p class="metric-card__label">Wind Gust</p>
+            <p class="metric-card__value" id="metricGust">-- km/h</p>
+            <p class="metric-card__hint" id="metricGustHint">Peak gust speed</p>
+          </div>
+          <div class="metric-card__bar"><span id="metricGustBar" style="width:0%"></span></div>
+        </article>
+
+        <article class="metric-card" data-metric="heat">
+          <div class="metric-card__icon"><i class="fa-solid fa-temperature-high"></i></div>
+          <div class="metric-card__body">
+            <p class="metric-card__label">Heat Index</p>
+            <p class="metric-card__value" id="metricHeatIndex">--°</p>
+            <p class="metric-card__hint" id="metricHeatIndexHint">Perceived heat stress</p>
+          </div>
+          <div class="metric-card__bar"><span id="metricHeatIndexBar" style="width:0%"></span></div>
+        </article>
+      </section>
+
+      <!-- ========================================================
+           HOURLY FORECAST
+      ======================================================== -->
+      <section class="panel" id="section-hourly">
+        <header class="panel__head">
+          <div class="panel__title-group">
+            <h3 class="panel__title"><i class="fa-solid fa-clock"></i> Hourly Forecast</h3>
+            <p class="panel__subtitle">Next 24 hours · Nashik district</p>
+          </div>
+          <div class="panel__actions">
+            <div class="segmented" id="hourlyMetricToggle" role="group" aria-label="Hourly chart metric">
+              <button class="segmented__btn is-active" type="button" data-metric="temp">Temperature</button>
+              <button class="segmented__btn" type="button" data-metric="rain">Rain</button>
+              <button class="segmented__btn" type="button" data-metric="wind">Wind</button>
+            </div>
+            <button class="icon-btn icon-btn--sm" id="hourlyScrollLeft" type="button" aria-label="Scroll hourly forecast left">
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <button class="icon-btn icon-btn--sm" id="hourlyScrollRight" type="button" aria-label="Scroll hourly forecast right">
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+        </header>
+
+        <div class="hourly-strip" id="hourlyStrip" tabindex="0" aria-label="Hourly forecast strip">
+          <!-- Injected by script.js -->
+          <div class="hourly-card is-placeholder">
+            <p class="hourly-card__time">--:--</p>
+            <i class="fa-solid fa-cloud hourly-card__icon"></i>
+            <p class="hourly-card__temp">--°</p>
+            <p class="hourly-card__rain">--%</p>
+          </div>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="hourlyChart" height="180" aria-label="Hourly trend chart" role="img"></canvas>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           7-DAY FORECAST
+      ======================================================== -->
+      <section class="panel" id="section-daily">
+        <header class="panel__head">
+          <div class="panel__title-group">
+            <h3 class="panel__title"><i class="fa-solid fa-calendar-days"></i> 7-Day Outlook</h3>
+            <p class="panel__subtitle">Extended forecast with confidence index</p>
+          </div>
+          <div class="panel__actions">
+            <span class="badge badge--info"><i class="fa-solid fa-circle-check"></i> Model: Ensemble v3</span>
+          </div>
+        </header>
+
+        <div class="daily-list" id="dailyList" aria-label="Seven day forecast">
+          <!-- Injected by script.js -->
+        </div>
+      </section>
+
+      <!-- ========================================================
+           TREND ANALYSIS
+      ======================================================== -->
+      <section class="grid grid--2" id="section-trends">
+        <article class="panel">
+          <header class="panel__head">
+            <div class="panel__title-group">
+              <h3 class="panel__title"><i class="fa-solid fa-chart-line"></i> Temperature Trend</h3>
+              <p class="panel__subtitle">24-hour observed vs. forecast</p>
+            </div>
+            <div class="legend">
+              <span class="legend__item"><span class="legend__swatch legend__swatch--temp"></span> Temperature</span>
+              <span class="legend__item"><span class="legend__swatch legend__swatch--feels"></span> Feels Like</span>
+            </div>
+          </header>
+          <div class="chart-wrap chart-wrap--tall">
+            <canvas id="tempChart" height="240" aria-label="Temperature trend chart" role="img"></canvas>
+          </div>
+        </article>
+
+        <article class="panel">
+          <header class="panel__head">
+            <div class="panel__title-group">
+              <h3 class="panel__title"><i class="fa-solid fa-cloud-showers-heavy"></i> Precipitation Outlook</h3>
+              <p class="panel__subtitle">Probability &amp; expected accumulation</p>
+            </div>
+            <div class="legend">
+              <span class="legend__item"><span class="legend__swatch legend__swatch--rain"></span> Probability</span>
+              <span class="legend__item"><span class="legend__swatch legend__swatch--accum"></span> Accumulation (mm)</span>
+            </div>
+          </header>
+          <div class="chart-wrap chart-wrap--tall">
+            <canvas id="rainChart" height="240" aria-label="Precipitation outlook chart" role="img"></canvas>
+          </div>
+        </article>
+      </section>
+
+      <!-- ========================================================
+           AIR QUALITY
+      ======================================================== -->
+      <section class="panel" id="section-air">
+        <header class="panel__head">
+          <div class="panel__title-group">
+            <h3 class="panel__title"><i class="fa-solid fa-wind"></i> Air Quality Intelligence</h3>
+            <p class="panel__subtitle">CPCB / SAFAR composite index for Nashik</p>
+          </div>
+          <span class="badge" id="aqiBadge">AQI --</span>
+        </header>
+
+        <div class="air-layout">
+          <div class="air-gauge">
+            <div class="air-gauge__ring" id="aqiRing" data-aqi="0">
+              <svg viewBox="0 0 200 200" class="air-gauge__svg" aria-hidden="true">
+                <circle class="air-gauge__track" cx="100" cy="100" r="84"></circle>
+                <circle class="air-gauge__progress" id="aqiRingProgress" cx="100" cy="100" r="84"></circle>
+              </svg>
+              <div class="air-gauge__center">
+                <span class="air-gauge__value" id="aqiValue">--</span>
+                <span class="air-gauge__label">AQI</span>
+                <span class="air-gauge__category" id="aqiCategory">—</span>
+              </div>
+            </div>
+            <p class="air-gauge__note" id="aqiAdvice">Awaiting air quality data…</p>
+          </div>
+
+          <div class="air-pollutants">
+            <div class="pollutant" data-pollutant="pm25">
+              <div class="pollutant__head">
+                <span class="pollutant__name">PM2.5</span>
+                <span class="pollutant__value" id="pm25Value">-- µg/m³</span>
+              </div>
+              <div class="pollutant__bar"><span id="pm25Bar" style="width:0%"></span></div>
+              <p class="pollutant__hint" id="pm25Hint">Fine particulate matter</p>
+            </div>
+
+            <div class="pollutant" data-pollutant="pm10">
+              <div class="pollutant__head">
+                <span class="pollutant__name">PM10</span>
+                <span class="pollutant__value" id="pm10Value">-- µg/m³</span>
+              </div>
+              <div class="pollutant__bar"><span id="pm10Bar" style="width:0%"></span></div>
+              <p class="pollutant__hint" id="pm10Hint">Coarse particulate matter</p>
+            </div>
+
+            <div class="pollutant" data-pollutant="no2">
+              <div class="pollutant__head">
+                <span class="pollutant__name">NO₂</span>
+                <span class="pollutant__value" id="no2Value">-- ppb</span>
+              </div>
+              <div class="pollutant__bar"><span id="no2Bar" style="width:0%"></span></div>
+              <p class="pollutant__hint" id="no2Hint">Nitrogen dioxide</p>
+            </div>
+
+            <div class="pollutant" data-pollutant="so2">
+              <div class="pollutant__head">
+                <span class="pollutant__name">SO₂</span>
+                <span class="pollutant__value" id="so2Value">-- ppb</span>
+              </div>
+              <div class="pollutant__bar"><span id="so2Bar" style="width:0%"></span></div>
+              <p class="pollutant__hint" id="so2Hint">Sulphur dioxide</p>
+            </div>
+
+            <div class="pollutant" data-pollutant="co">
+              <div class="pollutant__head">
+                <span class="pollutant__name">CO</span>
+                <span class="pollutant__value" id="coValue">-- mg/m³</span>
+              </div>
+              <div class="pollutant__bar"><span id="coBar" style="width:0%"></span></div>
+              <p class="pollutant__hint" id="coHint">Carbon monoxide</p>
+            </div>
+
+            <div class="pollutant" data-pollutant="o3">
+              <div class="pollutant__head">
+                <span class="pollutant__name">O₃</span>
+                <span class="pollutant__value" id="o3Value">-- ppb</span>
+              </div>
+              <div class="pollutant__bar"><span id="o3Bar" style="width:0%"></span></div>
+              <p class="pollutant__hint" id="o3Hint">Ground-level ozone</p>
+            </div>
+          </div>
+
+          <div class="air-side">
+            <div class="air-side__block">
+              <p class="air-side__label">Dominant Pollutant</p>
+              <p class="air-side__value" id="aqiDominant">—</p>
+            </div>
+            <div class="air-side__block">
+              <p class="air-side__label">Health Risk</p>
+              <p class="air-side__value" id="aqiHealthRisk">—</p>
+            </div>
+            <div class="air-side__block">
+              <p class="air-side__label">Mask Recommendation</p>
+              <p class="air-side__value" id="aqiMask">—</p>
+            </div>
+            <div class="air-side__block">
+              <p class="air-side__label">Ventilation Window</p>
+              <p class="air-side__value" id="aqiVentilation">—</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           WIND & PRESSURE
+      ======================================================== -->
+      <section class="grid grid--2" id="section-wind">
+        <article class="panel">
+          <header class="panel__head">
+            <div class="panel__title-group">
+              <h3 class="panel__title"><i class="fa-solid fa-compass"></i> Wind Direction &amp; Speed</h3>
+              <p class="panel__subtitle">Anemometer reading · 10 m above ground</p>
+            </div>
+          </header>
+
+          <div class="wind-layout">
+            <div class="compass" id="windCompass">
+              <div class="compass__dial">
+                <span class="compass__dir compass__dir--n">N</span>
+                <span class="compass__dir compass__dir--e">E</span>
+                <span class="compass__dir compass__dir--s">S</span>
+                <span class="compass__dir compass__dir--w">W</span>
+                <div class="compass__ticks" aria-hidden="true"></div>
+                <div class="compass__needle" id="windNeedle"></div>
+                <div class="compass__center">
+                  <span class="compass__speed" id="windSpeedValue">--</span>
+                  <span class="compass__unit">km/h</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="wind-details">
+              <div class="wind-details__row">
+                <span class="wind-details__label">Direction</span>
+                <span class="wind-details__value" id="windDirectionText">--</span>
+              </div>
+              <div class="wind-details__row">
+                <span class="wind-details__label">Gust</span>
+                <span class="wind-details__value" id="windGustText">-- km/h</span>
+              </div>
+              <div class="wind-details__row">
+                <span class="wind-details__label">Beaufort Scale</span>
+                <span class="wind-details__value" id="windBeaufort">--</span>
+              </div>
+              <div class="wind-details__row">
+                <span class="wind-details__label">Pressure</span>
+                <span class="wind-details__value" id="pressureText">-- hPa</span>
+              </div>
+              <div class="wind-details__row">
+                <span class="wind-details__label">Pressure Trend</span>
+                <span class="wind-details__value" id="pressureTrend">—</span>
+              </div>
+              <div class="wind-details__row">
+                <span class="wind-details__label">Wind Chill</span>
+                <span class="wind-details__value" id="windChill">--°</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <header class="panel__head">
+            <div class="panel__title-group">
+              <h3 class="panel__title"><i class="fa-solid fa-gauge-high"></i> Pressure &amp; Stability</h3>
+              <p class="panel__subtitle">Barometric analysis over 24 hours</p>
+            </div>
+          </header>
+          <div class="chart-wrap chart-wrap--tall">
+            <canvas id="pressureChart" height="240" aria-label="Pressure trend chart" role="img"></canvas>
+          </div>
+          <div class="stability-grid">
+            <div class="stability-item">
+              <p class="stability-item__label">Stability Class</p>
+              <p class="stability-item__value" id="stabilityClass">—</p>
+            </div>
+            <div class="stability-item">
+              <p class="stability-item__label">Mixing Height</p>
+              <p class="stability-item__value" id="mixingHeight">-- m</p>
+            </div>
+            <div class="stability-item">
+              <p class="stability-item__label">Inversion Risk</p>
+              <p class="stability-item__value" id="inversionRisk">—</p>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- ========================================================
+           SUN & MOON
+      ======================================================== -->
+      <section class="panel" id="section-sun">
+        <header class="panel__head">
+          <div class="panel__title-group">
+            <h3 class="panel__title"><i class="fa-solid fa-sun"></i> Solar &amp; Lunar Cycle</h3>
+            <p class="panel__subtitle">Astronomical data for Nashik (19.9975° N)</p>
+          </div>
+        </header>
+
+        <div class="sun-layout">
+          <div class="sun-arc">
+            <div class="sun-arc__visual" id="sunArc">
+              <svg viewBox="0 0 400 200" class="sun-arc__svg" aria-hidden="true">
+                <path class="sun-arc__path" d="M 20 180 A 180 180 0 0 1 380 180" fill="none"></path>
+                <circle class="sun-arc__sun" id="sunArcDot" cx="20" cy="180" r="10"></circle>
+              </svg>
+              <div class="sun-arc__labels">
+                <span class="sun-arc__label sun-arc__label--start" id="sunriseLabel">--:--</span>
+                <span class="sun-arc__label sun-arc__label--end" id="sunsetLabel">--:--</span>
+              </div>
+            </div>
+            <p class="sun-arc__caption">
+              Daylight duration: <strong id="daylightDuration">--h --m</strong>
+              <span class="sep">•</span>
+              Solar noon: <strong id="solarNoon">--:--</strong>
+            </p>
+          </div>
+
+          <div class="sun-cards">
+            <div class="sun-card">
+              <i class="fa-solid fa-sun sun-card__icon"></i>
+              <p class="sun-card__label">Sunrise</p>
+              <p class="sun-card__value" id="sunriseTime">--:--</p>
+            </div>
+            <div class="sun-card">
+              <i class="fa-solid fa-moon sun-card__icon"></i>
+              <p class="sun-card__label">Sunset</p>
+              <p class="sun-card__value" id="sunsetTime">--:--</p>
+            </div>
+            <div class="sun-card">
+              <i class="fa-solid fa-cloud-moon sun-card__icon"></i>
+              <p class="sun-card__label">Moon Phase</p>
+              <p class="sun-card__value" id="moonPhase">—</p>
+            </div>
+            <div class="sun-card">
+              <i class="fa-solid fa-circle-half-stroke sun-card__icon"></i>
+              <p class="sun-card__label">Moon Illumination</p>
+              <p class="sun-card__value" id="moonIllumination">--%</p>
+            </div>
+            <div class="sun-card">
+              <i class="fa-solid fa-umbrella-beach sun-card__icon"></i>
+              <p class="sun-card__label">Golden Hour</p>
+              <p class="sun-card__value" id="goldenHour">--:--</p>
+            </div>
+            <div class="sun-card">
+              <i class="fa-solid fa-glasses sun-card__icon"></i>
+              <p class="sun-card__label">UV Peak</p>
+              <p class="sun-card__value" id="uvPeak">--</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           AGRICULTURAL ADVISORY
+      ======================================================== -->
+      <section class="panel" id="section-advisory">
+        <header class="panel__head">
+          <div class="panel__title-group">
+            <h3 class="panel__title"><i class="fa-solid fa-seedling"></i> Agricultural Advisory</h3>
+            <p class="panel__subtitle">Crop-specific guidance for Nashik's grape, onion and vegetable belts</p>
+          </div>
+          <span class="badge badge--success" id="advisoryStatus"><i class="fa-solid fa-leaf"></i> Advisory Active</span>
+        </header>
+
+        <div class="advisory-grid">
+          <article class="advisory-card" data-crop="grape">
+            <div class="advisory-card__head">
+              <div class="advisory-card__icon advisory-card__icon--grape"><i class="fa-solid fa-wine-bottle"></i></div>
+              <div>
+                <h4 class="advisory-card__title">Grapes (Vitis vinifera)</h4>
+                <p class="advisory-card__stage" id="grapeStage">Growth stage: —</p>
+              </div>
+              <span class="advisory-card__risk" id="grapeRisk">—</span>
+            </div>
+            <p class="advisory-card__text" id="grapeAdvice">Awaiting agronomic evaluation…</p>
+            <ul class="advisory-card__list" id="grapeActions"></ul>
+          </article>
+
+          <article class="advisory-card" data-crop="onion">
+            <div class="advisory-card__head">
+              <div class="advisory-card__icon advisory-card__icon--onion"><i class="fa-solid fa-circle-dot"></i></div>
+              <div>
+                <h4 class="advisory-card__title">Onion (Allium cepa)</h4>
+                <p class="advisory-card__stage" id="onionStage">Growth stage: —</p>
+              </div>
+              <span class="advisory-card__risk" id="onionRisk">—</span>
+            </div>
+            <p class="advisory-card__text" id="onionAdvice">Awaiting agronomic evaluation…</p>
+            <ul class="advisory-card__list" id="onionActions"></ul>
+          </article>
+
+          <article class="advisory-card" data-crop="vegetable">
+            <div class="advisory-card__head">
+              <div class="advisory-card__icon advisory-card__icon--veg"><i class="fa-solid fa-carrot"></i></div>
+              <div>
+                <h4 class="advisory-card__title">Vegetables &amp; Pulses</h4>
+                <p class="advisory-card__stage" id="vegStage">Growth stage: —</p>
+              </div>
+              <span class="advisory-card__risk" id="vegRisk">—</span>
+            </div>
+            <p class="advisory-card__text" id="vegAdvice">Awaiting agronomic evaluation…</p>
+            <ul class="advisory-card__list" id="vegActions"></ul>
+          </article>
+
+          <article class="advisory-card advisory-card--wide" data-crop="soil">
+            <div class="advisory-card__head">
+              <div class="advisory-card__icon advisory-card__icon--soil"><i class="fa-solid fa-water"></i></div>
+              <div>
+                <h4 class="advisory-card__title">Soil &amp; Irrigation Intelligence</h4>
+                <p class="advisory-card__stage">Evapotranspiration based scheduling</p>
+              </div>
+            </div>
+            <div class="soil-metrics">
+              <div class="soil-metric">
+                <p class="soil-metric__label">Reference ET₀</p>
+                <p class="soil-metric__value" id="et0Value">-- mm/day</p>
+              </div>
+              <div class="soil-metric">
+                <p class="soil-metric__label">Soil Moisture</p>
+                <p class="soil-metric__value" id="soilMoisture">--%</p>
+              </div>
+              <div class="soil-metric">
+                <p class="soil-metric__label">Irrigation Need</p>
+                <p class="soil-metric__value" id="irrigationNeed">—</p>
+              </div>
+              <div class="soil-metric">
+                <p class="soil-metric__label">Spray Window</p>
+                <p class="soil-metric__value" id="sprayWindow">—</p>
+              </div>
+              <div class="soil-metric">
+                <p class="soil-metric__label">Frost Risk</p>
+                <p class="soil-metric__value" id="frostRisk">—</p>
+              </div>
+              <div class="soil-metric">
+                <p class="soil-metric__label">Hail Probability</p>
+                <p class="soil-metric__value" id="hailProbability">--%</p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           ACTIVITY PLANNER
+      ======================================================== -->
+      <section class="panel" id="section-activities">
+        <header class="panel__head">
+          <div class="panel__title-group">
+            <h3 class="panel__title"><i class="fa-solid fa-person-running"></i> Activity Suitability Planner</h3>
+            <p class="panel__subtitle">Composite comfort scoring across common activities</p>
+          </div>
+          <span class="badge badge--info" id="comfortIndexBadge">Comfort Index: --</span>
+        </header>
+
+        <div class="activity-grid" id="activityGrid">
+          <div class="activity-card" data-activity="outdoor">
+            <div class="activity-card__top">
+              <i class="fa-solid fa-person-hiking activity-card__icon"></i>
+              <span class="activity-card__score" id="scoreOutdoor">--</span>
+            </div>
+            <p class="activity-card__name">Outdoor Exercise</p>
+            <div class="activity-card__bar"><span id="barOutdoor" style="width:0%"></span></div>
+            <p class="activity-card__verdict" id="verdictOutdoor">—</p>
+          </div>
+
+          <div class="activity-card" data-activity="cycling">
+            <div class="activity-card__top">
+              <i class="fa-solid fa-bicycle activity-card__icon"></i>
+              <span class="activity-card__score" id="scoreCycling">--</span>
+            </div>
+            <p class="activity-card__name">Cycling &amp; Commute</p>
+            <div class="activity-card__bar"><span id="barCycling" style="width:0%"></span></div>
+            <p class="activity-card__verdict" id="verdictCycling">—</p>
+          </div>
+
+          <div class="activity-card" data-activity="cricket">
+            <div class="activity-card__top">
+              <i class="fa-solid fa-baseball activity-card__icon"></i>
+              <span class="activity-card__score" id="scoreCricket">--</span>
+            </div>
+            <p class="activity-card__name">Cricket &amp; Field Sports</p>
+            <div class="activity-card__bar"><span id="barCricket" style="width:0%"></span></div>
+            <p class="activity-card__verdict" id="verdictCricket">—</p>
+          </div>
+
+          <div class="activity-card" data-activity="travel">
+            <div class="activity-card__top">
+              <i class="fa-solid fa-plane-departure activity-card__icon"></i>
+              <span class="activity-card__score" id="scoreTravel">--</span>
+            </div>
+            <p class="activity-card__name">Travel &amp; Tourism</p>
+            <div class="activity-card__bar"><span id="barTravel" style="width:0%"></span></div>
+            <p class="activity-card__verdict" id="verdictTravel">—</p>
+          </div>
+
+          <div class="activity-card" data-activity="laundry">
+            <div class="activity-card__top">
+              <i class="fa-solid fa-shirt activity-card__icon"></i>
+              <span class="activity-card__score" id="scoreLaundry">--</span>
+            </div>
+            <p class="activity-card__name">Laundry Drying</p>
+            <div class="activity-card__bar"><span id="barLaundry" style="width:0%"></span></div>
+            <p class="activity-card__verdict" id="verdictLaundry">—</p>
+          </div>
+
+          <div class="activity-card" data-activity="solar">
+            <div class="activity-card__top">
+              <i class="fa-solid fa-solar-panel activity-card__icon"></i>
+              <span class="activity-card__score" id="scoreSolar">--</span>
+            </div>
+            <p class="activity-card__name">Solar Generation</p>
+            <div class="activity-card__bar"><span id="barSolar" style="width:0%"></span></div>
+            <p class="activity-card__verdict" id="verdictSolar">—</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           COMMUTE & TRAVEL
+      ======================================================== -->
+      <section class="grid grid--2" id="section-commute">
+        <article class="panel">
+          <header class="panel__head">
+            <div class="panel__title-group">
+              <h3 class="panel__title"><i class="fa-solid fa-car"></i> Road &amp; Commute Conditions</h3>
+              <p class="panel__subtitle">Key corridors across Nashik</p>
+            </div>
+          </header>
+
+          <ul class="commute-list" id="commuteList">
+            <li class="commute-item" data-route="mumbai-nashik">
+              <div class="commute-item__route">
+                <span class="commute-item__name">Mumbai–Nashik Expressway (NH-60)</span>
+                <span class="commute-item__meta">Via Kasara Ghat</span>
+              </div>
+              <span class="commute-item__status" id="routeStatus1">—</span>
+            </li>
+            <li class="commute-item" data-route="nashik-pune">
+              <div class="commute-item__route">
+                <span class="commute-item__name">Nashik–Pune Road (NH-60)</span>
+                <span class="commute-item__meta">Via Sangamner</span>
+              </div>
+              <span class="commute-item__status" id="routeStatus2">—</span>
+            </li>
+            <li class="commute-item" data-route="nashik-aurangabad">
+              <div class="commute-item__route">
+                <span class="commute-item__name">Nashik–Chh. Sambhajinagar (NH-752)</span>
+                <span class="commute-item__meta">Via Yeola</span>
+              </div>
+              <span class="commute-item__status" id="routeStatus3">—</span>
+            </li>
+            <li class="commute-item" data-route="city-roads">
+              <div class="commute-item__route">
+                <span class="commute-item__name">City Roads (Gangapur Rd, College Rd)</span>
+                <span class="commute-item__meta">Urban core</span>
+              </div>
+              <span class="commute-item__status" id="routeStatus4">—</span>
+            </li>
+          </ul>
+        </article>
+
+        <article class="panel">
+          <header class="panel__head">
+            <div class="panel__title-group">
+              <h3 class="panel__title"><i class="fa-solid fa-lightbulb"></i> Decision Summary</h3>
+              <p class="panel__subtitle">Auto-generated recommendations</p>
+            </div>
+          </header>
+
+          <ul class="decision-list" id="decisionList">
+            <li class="decision-item">
+              <span class="decision-item__icon decision-item__icon--info"><i class="fa-solid fa-circle-info"></i></span>
+              <p class="decision-item__text" id="decisionText1">Generating recommendations…</p>
+            </li>
+            <li class="decision-item">
+              <span class="decision-item__icon decision-item__icon--warn"><i class="fa-solid fa-triangle-exclamation"></i></span>
+              <p class="decision-item__text" id="decisionText2">Generating recommendations…</p>
+            </li>
+            <li class="decision-item">
+              <span class="decision-item__icon decision-item__icon--good"><i class="fa-solid fa-circle-check"></i></span>
+              <p class="decision-item__text" id="decisionText3">Generating recommendations…</p>
+            </li>
+            <li class="decision-item">
+              <span class="decision-item__icon decision-item__icon--info"><i class="fa-solid fa-clock"></i></span>
+              <p class="decision-item__text" id="decisionText4">Generating recommendations…</p>
+            </li>
+          </ul>
+
+          <div class="decision-summary">
+            <div class="decision-summary__item">
+              <p class="decision-summary__label">Best Outdoor Window</p>
+              <p class="decision-summary__value" id="bestOutdoorWindow">—</p>
+            </div>
+            <div class="decision-summary__item">
+              <p class="decision-summary__label">Worst Window</p>
+              <p class="decision-summary__value" id="worstWindow">—</p>
+            </div>
+            <div class="decision-summary__item">
+              <p class="decision-summary__label">Umbrella Needed</p>
+              <p class="decision-summary__value" id="umbrellaNeeded">—</p>
+            </div>
+            <div class="decision-summary__item">
+              <p class="decision-summary__label">Overall Day Rating</p>
+              <p class="decision-summary__value" id="dayRating">—</p>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- ========================================================
+           ALERTS & WARNINGS
+      ======================================================== -->
+      <section class="panel" id="section-alerts">
+        <header class="panel__head">
+          <div class="panel__title-group">
+            <h3 class="panel__title"><i class="fa-solid fa-triangle-exclamation"></i> Alerts &amp; Warnings</h3>
+            <p class="panel__subtitle">IMD-sourced and model-derived advisories</p>
+          </div>
+          <span class="badge" id="alertCountBadge">0 Active</span>
+        </header>
+
+        <div class="alerts-list" id="alertsList">
+          <div class="alert-item alert-item--empty" id="noAlertsItem">
+            <i class="fa-solid fa-circle-check"></i>
+            <div>
+              <p class="alert-item__title">No active warnings</p>
+              <p class="alert-item__text">Conditions across Nashik district are within normal parameters.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           WEATHER MAP
+      ======================================================== -->
+      <section class="panel" id="section-map">
+        <header class="panel__head">
+          <div class="panel__title-group">
+            <h3 class="panel__title"><i class="fa-solid fa-map-location-dot"></i> Nashik District Weather Map</h3>
+            <p class="panel__subtitle">Live observation stations and radar overlay</p>
+          </div>
+          <div class="panel__actions">
+            <div class="segmented" id="mapLayerToggle" role="group" aria-label="Map layer">
+              <button class="segmented__btn is-active" type="button" data-layer="precipitation">Precipitation</button>
+              <button class="segmented__btn" type="button" data-layer="temperature">Temperature</button>
+              <button class="segmented__btn" type="button" data-layer="wind">Wind</button>
+              <button class="segmented__btn" type="button" data-layer="aqi">Air Quality</button>
+            </div>
+            <button class="icon-btn icon-btn--sm" id="mapRecenter" type="button" aria-label="Recenter map on Nashik">
+              <i class="fa-solid fa-crosshairs"></i>
+            </button>
+          </div>
+        </header>
+
+        <div class="map-wrap">
+          <div id="weatherMap" class="map" role="application" aria-label="Interactive weather map of Nashik district"></div>
+          <div class="map-legend" id="mapLegend">
+            <p class="map-legend__title">Intensity</p>
+            <div class="map-legend__scale" id="mapLegendScale">
+              <span class="map-legend__step" style="background:#3b82f6"></span>
+              <span class="map-legend__step" style="background:#22d3ee"></span>
+              <span class="map-legend__step" style="background:#22c55e"></span>
+              <span class="map-legend__step" style="background:#eab308"></span>
+              <span class="map-legend__step" style="background:#f97316"></span>
+              <span class="map-legend__step" style="background:#ef4444"></span>
+            </div>
+            <div class="map-legend__labels">
+              <span>Low</span>
+              <span>High</span>
+            </div>
+          </div>
+          <div class="map-stations" id="mapStations">
+            <p class="map-stations__title">Monitoring Stations</p>
+            <ul class="map-stations__list" id="mapStationsList">
+              <li><span class="dot dot--live"></span> Ozar (Main)</li>
+              <li><span class="dot dot--live"></span> Panchavati</li>
+              <li><span class="dot dot--idle"></span> Malegaon</li>
+              <li><span class="dot dot--idle"></span> Sinnar</li>
+              <li><span class="dot dot--idle"></span> Igatpuri</li>
+              <li><span class="dot dot--idle"></span> Dindori</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           CLIMATE HISTORY
+      ======================================================== -->
+      <section class="panel" id="section-history">
+        <header class="panel__head">
+          <div class="panel__title-group">
+            <h3 class="panel__title"><i class="fa-solid fa-database"></i> Climate History &amp; Comparison</h3>
+            <p class="panel__subtitle">Today vs. 10-year climatological normal for Nashik</p>
+          </div>
+        </header>
+
+        <div class="history-layout">
+          <div class="history-table-wrap">
+            <table class="history-table">
+              <caption class="sr-only">Comparison of today's weather against the ten-year climatological normal for Nashik</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Parameter</th>
+                  <th scope="col">Today</th>
+                  <th scope="col">Normal</th>
+                  <th scope="col">Departure</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Maximum Temperature</th>
+                  <td id="histMaxToday">--°</td>
+                  <td id="histMaxNormal">--°</td>
+                  <td id="histMaxDelta">—</td>
+                </tr>
+                <tr>
+                  <th scope="row">Minimum Temperature</th>
+                  <td id="histMinToday">--°</td>
+                  <td id="histMinNormal">--°</td>
+                  <td id="histMinDelta">—</td>
+                </tr>
+                <tr>
+                  <th scope="row">Rainfall</th>
+                  <td id="histRainToday">-- mm</td>
+                  <td id="histRainNormal">-- mm</td>
+                  <td id="histRainDelta">—</td>
+                </tr>
+                <tr>
+                  <th scope="row">Relative Humidity</th>
+                  <td id="histHumToday">--%</td>
+                  <td id="histHumNormal">--%</td>
+                  <td id="histHumDelta">—</td>
+                </tr>
+                <tr>
+                  <th scope="row">Wind Speed</th>
+                  <td id="histWindToday">-- km/h</td>
+                  <td id="histWindNormal">-- km/h</td>
+                  <td id="histWindDelta">—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="history-chart">
+            <div class="chart-wrap chart-wrap--tall">
+              <canvas id="historyChart" height="240" aria-label="Climate history comparison chart" role="img"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="history-notes">
+          <div class="history-note">
+            <p class="history-note__label">Monsoon Progress</p>
+            <p class="history-note__value" id="monsoonProgress">—</p>
+          </div>
+          <div class="history-note">
+            <p class="history-note__label">Seasonal Rainfall</p>
+            <p class="history-note__value" id="seasonalRainfall">-- mm</p>
+          </div>
+          <div class="history-note">
+            <p class="history-note__label">Deficit / Surplus</p>
+            <p class="history-note__value" id="rainfallDeparture">—</p>
+          </div>
+          <div class="history-note">
+            <p class="history-note__label">Drought Watch</p>
+            <p class="history-note__value" id="droughtWatch">—</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           FOOTER
+      ======================================================== -->
+      <footer class="footer" id="appFooter">
+        <div class="footer__grid">
+          <div class="footer__col">
+            <div class="footer__brand">
+              <span class="brand__mark brand__mark--sm"><i class="fa-solid fa-cloud-sun-rain"></i></span>
+              <span class="footer__brand-name">Nashik Weather Intelligence</span>
+            </div>
+            <p class="footer__text">
+              A real-time weather intelligence and decision-support dashboard built for Nashik district,
+              Maharashtra. Combining observational data, numerical model output and agronomic heuristics
+              into a single operational picture.
+            </p>
+          </div>
+
+          <div class="footer__col">
+            <p class="footer__heading">Data Sources</p>
+            <ul class="footer__list">
+              <li><i class="fa-solid fa-satellite"></i> OpenWeather / Open-Meteo APIs</li>
+              <li><i class="fa-solid fa-tower-broadcast"></i> India Meteorological Department (IMD)</li>
+              <li><i class="fa-solid fa-leaf"></i> CPCB Air Quality Network</li>
+              <li><i class="fa-solid fa-earth-asia"></i> Leaflet &amp; OpenStreetMap tiles</li>
+            </ul>
+          </div>
+
+          <div class="footer__col">
+            <p class="footer__heading">Dashboard Sections</p>
+            <ul class="footer__list footer__list--links">
+              <li><a href="#section-current">Current Conditions</a></li>
+              <li><a href="#section-hourly">Hourly Forecast</a></li>
+              <li><a href="#section-daily">7-Day Outlook</a></li>
+              <li><a href="#section-advisory">Agricultural Advisory</a></li>
+              <li><a href="#section-alerts">Alerts &amp; Warnings</a></li>
+              <li><a href="#section-map">Weather Map</a></li>
+            </ul>
+          </div>
+
+          <div class="footer__col">
+            <p class="footer__heading">System Status</p>
+            <ul class="footer__list footer__list--status">
+              <li><span class="dot dot--live"></span> API Connection: <strong id="statusApi">Checking…</strong></li>
+              <li><span class="dot dot--live"></span> Last Sync: <strong id="statusSync">—</strong></li>
+              <li><span class="dot dot--idle"></span> Cache: <strong id="statusCache">—</strong></li>
+              <li><span class="dot dot--live"></span> Auto-refresh: <strong id="statusRefresh">Every 10 min</strong></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer__bottom">
+          <p class="footer__copy">© <span id="footerYear">2025</span> Nashik Weather Intelligence · Final Year Project · All rights reserved.</p>
+          <p class="footer__disclaimer">
+            <i class="fa-solid fa-circle-info"></i>
+            Advisory data is indicative. Always consult official IMD bulletins for critical decisions.
+          </p>
+        </div>
+      </footer>
+
+    </main>
+  </div>
+
+  <!-- ============================================================
+       TOAST NOTIFICATIONS
+  ============================================================ -->
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- ============================================================
+       MODAL — FULL DETAILS
+  ============================================================ -->
+  <div class="modal" id="detailsModal" role="dialog" aria-modal="true" aria-labelledby="detailsModalTitle" hidden>
+    <div class="modal__backdrop" data-close-modal></div>
+    <div class="modal__panel">
+      <header class="modal__head">
+        <h3 class="modal__title" id="detailsModalTitle">Detailed Observations</h3>
+        <button class="icon-btn icon-btn--sm" type="button" data-close-modal aria-label="Close dialog">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </header>
+
+      <div class="modal__body">
+        <div class="detail-grid" id="detailGrid">
+          <div class="detail-item">
+            <p class="detail-item__label">Temperature</p>
+            <p class="detail-item__value" id="detailTemp">--°</p>
+          </div>
+          <div class="detail-item">
+            <p class="detail-item__label">Feels Like</p>
+            <p class="detail-item__value" id="detailFeels">--°</p>
+          </div>
+          <div class="detail-item">
+            <p class="detail-item__label">Humidity</p>
+            <p class="detail-item__value" id="detailHumidity">--%</p>
+          </div>
+          <div class="detail-item">
+            <p class="detail-item__label">Dew Point</p>
+            <p class="detail-item__value" id="detailDew">--°</p>
+          </div>
+          <div class="detail-item">
+            <p class="detail-item__label">Pressure</p>
+            <p class="detail-item__value" id="detailPressure">-- hPa</p>
+          </div>
+          <div class="detail-item">
+            <p class="detail-item__label">Sea Level Pressure</p>
+            <p class="detail-item__value" id="detailSeaLevel">-- hPa</p>
+          </div>
+          <div class="detail-item">
+            <p class="detail-item__label">Wind Speed</p>
+            <p class="detail-item__value" id="detailWind">-- km/h</p>
+          </div>
+          <div class="detail-item">
+            <p class="detail-item__label">Wind Gust</p>
+            <p class="detail-item__value" id="detailGust">-- km/h</p>
+          </div>
+          <div class="detail-item">
+            <p class="detail-item__label">Cloud Cover</p>
+            <p class="detail-item__value" id="detailCloud">--%</p>
+          </div>
+          <div class="detail-item">
+            <p class="detail-item__label">Visibility</p>
+            <p class="detail-item__value" id="detailVisibility">-- km</p>
+          </div>
+          <div class="detail-item">
+            <p class="detail-item__label">UV Index</p>
+            <p class="detail-item__value" id="detailUV">--</p>
+          </div>
+          <div class="detail-item">
+            <p class="detail-item__label">Precipitation</p>
+            <p class="detail-item__value" id="detailPrecip">-- mm</p>
+          </div>
+          <div class="detail-item">
+            <p class="detail-item__label">Sunrise</p>
+            <p class="detail-item__value" id="detailSunrise">--:--</p>
+          </div>
+          <div class="detail-item">
+            <p class="detail-item__label">Sunset</p>
+            <p class="detail-item__value" id="detailSunset">--:--</p>
+          </div>
+          <div class="detail-item">
+            <p class="detail-item__label">Station</p>
+            <p class="detail-item__value" id="detailStation">Ozar Observatory</p>
+          </div>
+          <div class="detail-item">
+            <p class="detail-item__label">Observation Time</p>
+            <p class="detail-item__value" id="detailObsTime">—</p>
+          </div>
+        </div>
+      </div>
+
+      <footer class="modal__foot">
+        <button class="btn btn--ghost" type="button" data-close-modal>Close</button>
+        <button class="btn btn--primary" type="button" id="modalExportBtn">
+          <i class="fa-solid fa-file-arrow-down"></i> Export JSON
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       SCRIPTS
+  ============================================================ -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="script.js"></script>
+</body>
+</html>
