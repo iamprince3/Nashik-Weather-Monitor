@@ -1,6 +1,8 @@
 # Nashik Weather Monitor
 
-![Nashik Weather Monitor illustrated cover](docs/portfolio/cover.svg)
+![Nashik-Weather-Monitor running locally](docs/portfolio/app-screenshot.jpg)
+
+Captured from the running Nashik dashboard after the weather API returned data. Values are from the capture time, not a current forecast.
 
 **Weather & air-quality explorer** · HTML · CSS · JavaScript · Open-Meteo
 
@@ -10,9 +12,6 @@ View forecasts, air-quality indicators and mapped context in a lightweight brows
 
 A browser dashboard that reads forecast and air-quality endpoints and saves the last result in local storage. It requires a network connection for fresh data.
 
-![Conceptual workflow](docs/portfolio/workflow.svg)
-
-This diagram describes the workflow; it is not an app screenshot.
 
 ## Run locally
 
