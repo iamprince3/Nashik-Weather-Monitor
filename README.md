@@ -1,8 +1,14 @@
 # Nashik Weather Monitor
 
-![Nashik-Weather-Monitor running locally](docs/portfolio/app-screenshot.jpg)
+![Nashik Weather Monitor project banner](docs/portfolio/cover.svg)
 
-Captured from the running Nashik dashboard after the weather API returned data. Values are from the capture time, not a current forecast.
+**Explore forecasts and air-quality context in one lightweight dashboard.**
+
+[Captured dashboard](docs/portfolio/app-screenshot.jpg) · [Workflow diagram](docs/portfolio/workflow.svg) · [Implementation walkthrough](docs/portfolio/CASE-STUDY.md) · [Run locally](#run-locally)
+
+[![Genuine Nashik Weather Monitor interface evidence](docs/portfolio/app-screenshot.jpg)](docs/portfolio/app-screenshot.jpg)
+
+This is a genuine local capture after a weather data response. It is historical evidence, not a live forecast or safety advisory.
 
 **Weather & air-quality explorer** · HTML · CSS · JavaScript · Open-Meteo
 
