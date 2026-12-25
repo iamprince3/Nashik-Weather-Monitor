@@ -37,4 +37,12 @@ Weather data, charts and maps load from external services. Keep provider attribu
 
 ## Credits
 
-Portfolio project: Prince Kumar. Confirm contributor and third-party credits before selecting a license.
+Portfolio project: Prince Kumar.
+
+## License and repository scope
+
+Original application software is available under the [MIT License](LICENSE), subject to [licensing scope and third-party attribution](LICENSE-SCOPE.md).
+
+The dashboard calls Open-Meteo forecast, air-quality and geocoding endpoints, and loads Leaflet, OpenStreetMap tiles and Chart.js. Preserve the existing provider attribution and follow each provider's current service/data terms. The included historical screenshot is a city-level weather response, not a current forecast or safety guarantee.
+
+This publication preserves the original code and historical documented evidence. A separate runtime or physical-hardware test was not performed during this visibility update.
