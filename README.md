@@ -46,3 +46,14 @@ Original application software is available under the [MIT License](LICENSE), sub
 The dashboard calls Open-Meteo forecast, air-quality and geocoding endpoints, and loads Leaflet, OpenStreetMap tiles and Chart.js. Preserve the existing provider attribution and follow each provider's current service/data terms. The included historical screenshot is a city-level weather response, not a current forecast or safety guarantee.
 
 This publication preserves the original code and historical documented evidence. A separate runtime or physical-hardware test was not performed during this visibility update.
+
+
+## Technical documentation and presentation
+
+- [Technical report and migration SOP (PDF)](Documentation/Industrial_SOP/Nashik_Weather_Monitor_Technical_Report_and_SOP.pdf)
+- [Editable report (DOCX)](Documentation/Industrial_SOP/Nashik_Weather_Monitor_Technical_Report_and_SOP.docx)
+- [Markdown technical SOP](Documentation/Industrial_SOP/Nashik_Weather_Monitor_README_SOP.md)
+- [Engineering presentation (PPTX)](Documentation/Industrial_SOP/Nashik_Weather_Monitor_Engineering_Presentation.pptx)
+- [Supplementary file checksums](Documentation/Industrial_SOP/SHA256SUMS.txt)
+
+These materials document the original public source, its recorded checks and known limitations. No fresh execution or production deployment is claimed.
