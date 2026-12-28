@@ -2096,7 +2096,8 @@ async function performSearch(query) {
   }
   try {
     const data = await fetchGeocode(query.trim());
-    if (!data || !data.results || data.results.length === 0) {
+    const matches = Array.isArray(data?.results) ? data.results.filter((r) => r && typeof r.name === 'string' && r.name.trim() && Number.isFinite(r.latitude) && Math.abs(r.latitude) <= 90 && Number.isFinite(r.longitude) && Math.abs(r.longitude) <= 180) : [];
+    if (matches.length === 0) {
       if (results) {
         results.innerHTML = '<li><i class="fa-solid fa-circle-info"></i> No results found</li>';
       }
@@ -2104,10 +2105,15 @@ async function performSearch(query) {
     }
     if (results) {
       results.innerHTML = '';
-      data.results.slice(0, 8).forEach(function (r) {
+      matches.slice(0, 8).forEach(function (r) {
         const li = document.createElement('li');
-        const parts = [r.name, r.admin1, r.country].filter(Boolean).join(', ');
-        li.innerHTML = '<i class="fa-solid fa-location-dot"></i><span>' + parts + '</span>';
+        const parts = [r.name, r.admin1, r.country].filter((part) => typeof part === 'string' && part.trim()).join(', ');
+        const icon = document.createElement('i');
+        icon.className = 'fa-solid fa-location-dot';
+        const label = document.createElement('span');
+        label.textContent = parts;
+        li.appendChild(icon);
+        li.appendChild(label);
         li.tabIndex = 0;
         li.addEventListener('click', function () {
           selectLocation(r.latitude, r.longitude, r.name, r.admin1 || '', r.country || '');
@@ -2131,6 +2137,8 @@ async function performSearch(query) {
 }
 
 async function selectLocation(lat, lon, name, stateName, country) {
+  state.locationRevision = (state.locationRevision || 0) + 1;
+  state.weather = null;
   state.latitude = safeNumber(lat, CONFIG.DEFAULT_LAT);
   state.longitude = safeNumber(lon, CONFIG.DEFAULT_LON);
   state.locationName = name || 'Unknown';
@@ -2374,60 +2382,70 @@ function downloadReport() {
    31. MAIN DATA LOADING
    ============================================================================ */
 
-async function loadWeather() {
-  const data = await fetchWeather(state.latitude, state.longitude);
-  state.weather = data;
+async function loadWeather(lat, lon, revision) {
+  const data = await fetchWeather(lat, lon);
+  if (revision === (state.locationRevision || 0)) state.weather = data;
   return data;
 }
 
-async function loadAirQuality() {
+async function loadAirQuality(lat, lon, revision) {
   try {
-    const data = await fetchAirQuality(state.latitude, state.longitude);
-    renderAirQuality(data);
+    const data = await fetchAirQuality(lat, lon);
+    if (revision === (state.locationRevision || 0)) renderAirQuality(data);
     return data;
   } catch (e) {
     console.warn('[NWI] Air quality fetch failed:', e.message);
-    renderAirQuality(null);
+    if (revision === (state.locationRevision || 0)) renderAirQuality(null);
     return null;
   }
 }
 
 async function loadAll() {
-  if (state.refreshing) return;
+  const revision = state.locationRevision || 0;
+  if (state.refreshing) {
+    if (state.activeRefreshRevision !== revision) state.refreshQueued = true;
+    return;
+  }
   state.refreshing = true;
+  state.activeRefreshRevision = revision;
+  const lat = state.latitude;
+  const lon = state.longitude;
   const refreshIcon = $('refreshIcon');
   if (refreshIcon) refreshIcon.parentNode.classList.add('is-spinning');
-
-  const results = await Promise.allSettled([
-    loadWeather(),
-    loadAirQuality()
-  ]);
-
-  const weatherOK = results[0].status === 'fulfilled';
-  const airOK = results[1].status === 'fulfilled' && results[1].value;
-
-  if (weatherOK && state.weather) {
-    try {
-      renderCurrent(state.weather);
-    } catch (e) {
-      console.error('[NWI] Render error:', e);
+  try {
+    const results = await Promise.allSettled([
+      loadWeather(lat, lon, revision),
+      loadAirQuality(lat, lon, revision)
+    ]);
+    if (revision !== (state.locationRevision || 0)) return;
+    const weatherOK = results[0].status === 'fulfilled';
+    const airOK = results[1].status === 'fulfilled' && results[1].value;
+    if (weatherOK && state.weather) {
+      try {
+        renderCurrent(state.weather);
+      } catch (e) {
+        console.error('[NWI] Render error:', e);
+      }
+    } else {
+      console.error('[NWI] Weather load failed:', results[0].reason);
+      showToast('Failed to load weather data. Please refresh.', 'error');
+      const errPanel = $('errorPanel');
+      if (errPanel) {
+        errPanel.hidden = false;
+        const errText = $('errorText');
+        if (errText) errText.textContent = 'Unable to reach the weather service. Please check your internet connection and try again.';
+      }
     }
-  } else {
-    console.error('[NWI] Weather load failed:', results[0].reason);
-    showToast('Failed to load weather data. Please refresh.', 'error');
-    const errPanel = $('errorPanel');
-    if (errPanel) {
-      errPanel.hidden = false;
-      const errText = $('errorText');
-      if (errText) errText.textContent = 'Unable to reach the weather service. Please check your internet connection and try again.';
+    updateHealth(weatherOK, airOK);
+    updateMap();
+  } finally {
+    state.refreshing = false;
+    if (refreshIcon) refreshIcon.parentNode.classList.remove('is-spinning');
+    if (state.refreshQueued || revision !== (state.locationRevision || 0)) {
+      state.refreshQueued = false;
+      await loadAll();
     }
   }
-
-  updateHealth(weatherOK, airOK);
-  updateMap();
-
-  state.refreshing = false;
-  if (refreshIcon) refreshIcon.parentNode.classList.remove('is-spinning');
 }
 
 /* ============================================================================
